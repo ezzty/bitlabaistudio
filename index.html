@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bitlab AI Studio</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛠️</text></svg>">
+    <!-- MiSans 字体引入 -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/misans@4.0/lib/Normal/MiSans-Regular.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/misans@4.0/lib/Normal/MiSans-Medium.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/misans@4.0/lib/Normal/MiSans-Bold.min.css">
+    <style>
+        :root {
+            --bg: #f5f7fa; --card-bg: #ffffff; --text: #333333; --text-sub: #666666;
+            --border: #e1e4e8; --accent: #007bff; --accent-hover: #0056b3;
+            --shadow: 0 4px 12px rgba(0,0,0,0.08); --card-hover-shadow: 0 8px 24px rgba(0,0,0,0.12);
+            --up-color: #921205; --down-color: #037333; --neutral-color: var(--text-sub);
+        }
+        html.dark {
+            --bg: #121212; --card-bg: #1e1e1e; --text: #e0e0e0; --text-sub: #a0a0a0;
+            --border: #333; --accent: #3b82f6; --accent-hover: #2563eb;
+            --shadow: 0 4px 12px rgba(0,0,0,0.4); --card-hover-shadow: 0 8px 24px rgba(0,0,0,0.6);
+            --up-color: #ff6b6b; --down-color: #51cf66; --neutral-color: var(--text-sub);
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; outline: none; transition: all 0.2s ease; }
+        body {
+            font-family: -apple-system,BlinkMacSystemFont,Microsoft YaHei,Noto Sans CJK Regular,sans-serif;
+            background: var(--bg); color: var(--text);
+            min-height: 100vh; display: flex; flex-direction: column;
+        }
+        .header { position: relative; min-height: 48px; padding: 16px 20px 0; }
+        .container { max-width: 1400px; margin: 0 auto; padding: 0 20px 60px; width: 100%; }
+        .tools-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+        .tool-card {
+            background: var(--card-bg); border-radius: 12px; padding: 24px; min-height: 140px;
+            box-shadow: var(--shadow); color: var(--text); display: flex; flex-direction: column;
+            align-items: stretch; gap: 12px; border: 1px solid var(--border);
+            position: relative; overflow: hidden; text-decoration: none;
+        }
+        .tool-card:hover { transform: translateY(-4px); box-shadow: var(--card-hover-shadow); border-color: var(--accent); }
+        .tool-card::after {
+            content: '➜'; position: absolute; top: 20px; right: 20px;
+            opacity: 0; transform: translateX(-10px); color: var(--accent); font-size: 20px; transition: all 0.2s ease;
+        }
+        .tool-card:hover::after { opacity: 1; transform: translateX(0); }
+        .tool-card .tool-name { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 600; margin-bottom: 0; }
+        .tool-card .tool-content { font-size: 1em; line-height: 1.5; margin-top: 8px; flex: 1; }
+        .tool-card .tool-desc { color: var(--text-sub); }
+        .stock-list { display: flex; flex-direction: column; gap: 0.5em; width: 100%; font-size: 1em; }
+        .stock-row { display: grid; grid-template-columns: 90px 1fr; align-items: center; gap: 8px; }
+        .stock-row .s-name { color: var(--text); font-weight: bold; font-size: 1em; font-family: -apple-system, sans-serif; }
+        .stock-row .s-val { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 8px; font-family: 'MiSans', 'SF Mono', 'Roboto Mono', monospace; font-size: 1em; font-weight: 500; text-align: right; }
+        .stock-row .price-val { text-align: right; font-weight: bold; font-family: 'MiSans', sans-serif; min-width: 70px; }
+        .stock-row .change { font-size: 0.85em; font-weight: normal; white-space: nowrap; font-family: 'MiSans', sans-serif; text-align: right; }
+        .clock-card, .stock-card, .crypto-card, .poem-card, .status-card { cursor: default; }
+        .clock-card:hover, .stock-card:hover, .crypto-card:hover, .poem-card:hover, .status-card:hover { transform: none; box-shadow: var(--shadow); border-color: var(--border); }
+        .clock-card::after, .stock-card::after, .crypto-card::after, .poem-card::after, .status-card::after { display: none; }
+        .clock-card .tool-name { display: flex; align-items: center; gap: 8px; margin-bottom: 2px; }
+        .clock-display { display: flex; flex-direction: column; gap: 0.5em; width: 100%; font-family: 'SF Mono', 'Roboto Mono', 'Consolas', 'Menlo', monospace; font-size: 1em; }
+        .time-row { display: flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; }
+        .time-label-box { display: inline-block; background: rgba(0, 123, 255, 0.08); border: 1px solid var(--accent); color: var(--accent); padding: 0.15em 0.4em; border-radius: 4px; font-size: 0.8em; font-family: -apple-system, sans-serif; font-weight: 600; letter-spacing: 0.5px; }
+        .stock-card { flex-direction: column; align-items: stretch; gap: 10px; }
+        .stock-card .tool-name { display: flex; align-items: center; gap: 8px; margin-bottom: 2px; }
+        .stock-row .up { color: var(--up-color); }
+        .stock-row .down { color: var(--down-color); }
+        .stock-row .neutral { color: var(--neutral-color); }
+        .poem-text { font-size: 1em; line-height: 1.6; color: var(--text); font-weight: 500; margin-bottom: 8px; }
+        .poem-meta { font-size: 0.85em; color: var(--text-sub); }
+        .status-content { display: flex; flex-direction: column; gap: 0.5em; width: 100%; font-size: 1em; }
+        .status-row { display: flex; justify-content: space-between; align-items: center; padding: 0.3em 0; border-bottom: 1px solid var(--border); }
+        .status-row:last-child { border-bottom: none; }
+        .status-label { color: var(--text-sub); font-size: 0.95em; font-weight: 500; min-width: 100px; }
+        .status-value { color: var(--text); font-weight: 600; text-align: right; font-family: 'MiSans', sans-serif; }
+        .status-value.online { color: #037333; }
+        .status-value.offline { color: #921205; }
+        .status-value.warning { color: #ff9800; }
+        @media (max-width: 768px) {
+            .tools-grid { grid-template-columns: 1fr; }
+            .header { min-height: 44px; padding: 12px 15px 0; }
+            .container { padding: 0 15px 40px; }
+            .stock-row { gap: 12px; }
+            .stock-row .s-name { font-size: 1.05em; }
+            .stock-row .s-val { gap: 8px; }
+            .stock-row .price-val { min-width: 60px; }
+            .stock-row .change { min-width: 120px; font-size: 0.8em; }
+        }
+        footer { text-align: center; padding: 20px; color: var(--text-sub); font-size: 12px; margin-top: auto; }
+        .section-icon,
+        .home-status-indicator {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0;
+            position: relative;
+            transition: color 0.3s ease, background-color 0.3s ease, box-shadow 0.3s ease;
+        }
+        .section-icon { color: var(--accent); }
+        .section-icon.icon-router { color: #0ea5e9; }
+        html.dark .section-icon.icon-router { color: #38bdf8; }
+        .section-icon.icon-eco { color: #10b981; }
+        html.dark .section-icon.icon-eco { color: #34d399; }
+        .section-icon.icon-server { color: #6366f1; }
+        html.dark .section-icon.icon-server { color: #818cf8; }
+        .section-icon.icon-clock { color: #3b82f6; }
+        html.dark .section-icon.icon-clock { color: #60a5fa; }
+        .section-icon.icon-stock { color: #dc2626; }
+        html.dark .section-icon.icon-stock { color: #f87171; }
+        .section-icon.icon-crypto { color: #8b5cf6; }
+        html.dark .section-icon.icon-crypto { color: #a78bfa; }
+        .section-icon.icon-news { color: #0d9488; }
+        html.dark .section-icon.icon-news { color: #2dd4bf; }
+        .section-icon.icon-image { color: #ec4899; }
+        html.dark .section-icon.icon-image { color: #f472b6; }
+        .section-icon.icon-poem { color: #b45309; }
+        html.dark .section-icon.icon-poem { color: #fbbf24; }
+        .section-icon.icon-emoji { color: #eab308; }
+        html.dark .section-icon.icon-emoji { color: #fde047; }
+        .section-icon.icon-led { color: #f59e0b; }
+        html.dark .section-icon.icon-led { color: #fbbf24; }
+        .section-icon.icon-upload { color: #06b6d4; }
+        html.dark .section-icon.icon-upload { color: #22d3ee; }
+        .section-icon svg,
+        .home-status-indicator svg { width: 18px; height: 18px; display: block; }
+        .home-status-indicator.state-idle { color: #9ca3af; }
+        .home-status-indicator.state-ok { color: #10b981; }
+        html.dark .home-status-indicator.state-ok { color: #34d399; }
+        .home-status-indicator.state-warn {
+            color: #f59e0b;
+            background-color: rgba(245, 158, 11, 0.16);
+            box-shadow: 0 0 0 4px rgba(251, 146, 60, 0.28), 0 0 12px rgba(245, 158, 11, 0.45);
+            animation: home-pulse-warn 1.2s ease-in-out infinite;
+        }
+        html.dark .home-status-indicator.state-warn {
+            color: #fb923c;
+            background-color: rgba(251, 146, 60, 0.22);
+            box-shadow: 0 0 0 4px rgba(251, 146, 60, 0.35), 0 0 14px rgba(251, 146, 60, 0.55);
+        }
+        .home-status-indicator.state-err { color: #ef4444; }
+        html.dark .home-status-indicator.state-err { color: #f87171; }
+        @keyframes home-pulse-warn {
+            0%, 100% { opacity: 1; transform: scale(1); box-shadow: 0 0 0 4px rgba(251, 146, 60, 0.32), 0 0 12px rgba(245, 158, 11, 0.5); }
+            50% { opacity: 0.7; transform: scale(1.06); box-shadow: 0 0 0 8px rgba(251, 146, 60, 0.14), 0 0 20px rgba(245, 158, 11, 0.72); }
+        }
+        /* 顶部独立无边框展示行：不受下方网格对齐约束，服务器图案靠左对齐 */
+        .hero-row {
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 40px;
+            margin-bottom: 32px;
+            width: 100%;
+        }
+        .server-visual {
+            flex: 0 0 346px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            background: transparent;
+            border: none;
+            box-shadow: none;
+            padding: 0;
+            min-width: 0;
+        }
+        .server-img-wrap {
+            position: relative;
+            width: 100%;
+            max-width: 346px;
+            user-select: none;
+        }
+        .server-img {
+            display: block;
+            width: 100%;
+            height: auto;
+            filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.24));
+        }
+        html.dark .server-img {
+            filter: drop-shadow(0 16px 26px rgba(0, 0, 0, 0.72));
+        }
+        .srv-pwr-overlay {
+            position: absolute;
+            left: 18.26%;
+            top: 69.14%;
+            width: 5.2%;
+            aspect-ratio: 1 / 1;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            mix-blend-mode: screen;
+            transition: background 0.3s ease, box-shadow 0.3s ease;
+        }
+        .srv-pwr-overlay.pwr-ok {
+            background: radial-gradient(circle, rgba(34, 197, 94, 0.42) 0%, rgba(34, 197, 94, 0.18) 46%, rgba(34, 197, 94, 0) 74%);
+            box-shadow: 0 0 10px 2px rgba(34, 197, 94, 0.32);
+        }
+        .srv-pwr-overlay.pwr-warn {
+            background: radial-gradient(circle, rgba(245, 158, 11, 0.65) 0%, rgba(245, 158, 11, 0.28) 48%, rgba(245, 158, 11, 0) 75%);
+            box-shadow: 0 0 12px 3px rgba(245, 158, 11, 0.45);
+        }
+        .srv-pwr-overlay.pwr-off {
+            background: radial-gradient(circle, rgba(239, 68, 68, 0.72) 0%, rgba(239, 68, 68, 0.32) 48%, rgba(239, 68, 68, 0) 75%);
+            box-shadow: 0 0 12px 3px rgba(239, 68, 68, 0.5);
+        }
+        .srv-oled-overlay {
+            position: absolute;
+            left: 40.30%;
+            top: 63.00%;
+            width: 14.10%;
+            height: 10.30%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 0 0 0 1.4%;
+            background: transparent;
+            border-radius: 2px;
+            pointer-events: none;
+            font-family: 'SF Mono', 'Roboto Mono', 'MiSans', monospace;
+            line-height: 1.2;
+            overflow: hidden;
+        }
+        .srv-oled-overlay .oled-cpu {
+            color: #93c5fd;
+            font-size: clamp(5.5px, 0.62vw, 7.6px);
+            font-weight: 700;
+            white-space: nowrap;
+            text-shadow: 0 0 5px rgba(59, 130, 246, 0.45);
+        }
+        .srv-oled-overlay .oled-mem {
+            color: #cbd5e1;
+            font-size: clamp(5.5px, 0.62vw, 7.6px);
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .srv-net-led {
+            position: absolute;
+            width: 1.35%;
+            height: 1.1%;
+            border-radius: 2px;
+            transform: translate(-50%, -50%);
+            opacity: 0.2;
+            pointer-events: none;
+        }
+        .srv-led-rx {
+            left: 69.85%;
+            top: 65.12%;
+            background: #22c55e;
+            box-shadow: 0 0 6px 2px rgba(34, 197, 94, 0.85);
+        }
+        .srv-led-tx {
+            left: 75.98%;
+            top: 64.88%;
+            background: #f59e0b;
+            box-shadow: 0 0 6px 2px rgba(245, 158, 11, 0.85);
+        }
+        @keyframes srv-blink-rx {
+            0%, 100% { opacity: 1; }
+            18% { opacity: 0.2; }
+            34% { opacity: 0.95; }
+            50% { opacity: 0.15; }
+            68% { opacity: 1; }
+            82% { opacity: 0.25; }
+        }
+        @keyframes srv-blink-tx {
+            0%, 100% { opacity: 0.25; }
+            16% { opacity: 1; }
+            32% { opacity: 0.2; }
+            54% { opacity: 0.95; }
+            70% { opacity: 0.15; }
+            86% { opacity: 1; }
+        }
+        .srv-led-rx.active { animation: srv-blink-rx 0.95s steps(1, end) infinite; }
+        .srv-led-tx.active { animation: srv-blink-tx 1.15s steps(1, end) infinite; }
+        /* 顶部右侧：极简自由排版服务器状态（参考设计图风格） */
+        .hero-info {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: flex-start;
+            gap: 0;
+            padding: 4px 0;
+        }
+        .hero-info-title {
+            font-size: clamp(22px, 2.2vw, 30px);
+            font-weight: 800;
+            letter-spacing: -0.4px;
+            line-height: 1.2;
+            color: var(--text);
+        }
+        .hero-info-sub {
+            margin-top: 8px;
+            margin-bottom: 18px;
+            font-size: clamp(15px, 1.3vw, 18px);
+            font-weight: 500;
+            color: var(--text-sub);
+            letter-spacing: 0.2px;
+        }
+        .hero-info-lines {
+            display: grid;
+            grid-template-columns: repeat(2, max-content);
+            column-gap: 48px;
+            row-gap: 8px;
+        }
+        .hero-info-line {
+            font-size: clamp(15px, 1.25vw, 18px);
+            line-height: 1.5;
+            color: var(--text);
+            font-family: 'MiSans', -apple-system, BlinkMacSystemFont, sans-serif;
+            font-variant-numeric: tabular-nums;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+        .hero-info-line .hero-dot {
+            margin: 0 6px;
+            color: var(--text-sub);
+            opacity: 0.7;
+        }
+        @media (max-width: 1100px) {
+            .tools-grid { grid-template-columns: repeat(2, 1fr); }
+            .hero-row { flex-wrap: wrap; gap: 24px 28px; }
+            .server-visual { flex: 0 0 320px; }
+            .hero-info-lines { grid-template-columns: 1fr; row-gap: 6px; }
+            .srv-oled-overlay .oled-cpu,
+            .srv-oled-overlay .oled-mem { font-size: clamp(6px, 0.85vw, 8px); }
+        }
+        @media (max-width: 768px) {
+            .tools-grid { grid-template-columns: 1fr; }
+            .hero-row { flex-direction: column; align-items: center; text-align: center; gap: 18px; margin-bottom: 24px; }
+            .hero-info { align-items: center; }
+            .hero-info-sub { margin-bottom: 12px; }
+            .hero-info-lines { grid-template-columns: 1fr; }
+            .hero-info-line { white-space: normal; }
+            .server-visual { flex: none; justify-content: center; padding: 4px 0; }
+            .server-img-wrap { max-width: 300px; }
+            .srv-oled-overlay .oled-cpu,
+            .srv-oled-overlay .oled-mem { font-size: clamp(5.5px, 1.8vw, 7.5px); }
+        }
+    </style>
+    <!-- PWA 支持 -->
+    <meta name="theme-color" content="#f5f7fa">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="百宝工具箱">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛠️</text></svg>">
+    <link rel="manifest" href="/manifest.json">
+</head>
+<body>
+
+<div class="header">
+    <button id="theme-toggle"
+            style="position: absolute; top: 20px; right: 20px; background: none; border: none; font-size: 24px; cursor: pointer; z-index: 10;"
+            title="切换暗黑模式"
+            aria-label="切换暗黑模式">🌙</button>
+</div>
+
+<div class="container">
+    <div class="hero-row">
+
+        <!-- 顶部左侧无边框：Bitlab 服务器渲染图 + 动态状态覆盖层 -->
+        <div class="server-visual">
+            <div class="server-img-wrap">
+                <img src="assets/bitlab_server.png" alt="Bitlab HomeLab Server" class="server-img" draggable="false">
+                <div id="srv-pwr-overlay" class="srv-pwr-overlay pwr-ok" title="服务器电源状态"></div>
+                <div id="srv-oled-overlay" class="srv-oled-overlay" aria-live="polite">
+                    <span id="srv-oled-cpu" class="oled-cpu">CPU --</span>
+                    <span id="srv-oled-mem" class="oled-mem">MEM --</span>
+                </div>
+                <div id="srv-led-rx" class="srv-net-led srv-led-rx" title="2.5G 下行 RX"></div>
+                <div id="srv-led-tx" class="srv-net-led srv-led-tx" title="2.5G 上行 TX"></div>
+            </div>
+        </div>
+
+        <!-- 顶部右侧：极简自由排版服务器状态（参考设计图风格，无边框无吞吐量图） -->
+        <div class="hero-info">
+            <div class="hero-info-title">Bitlab AI Studio</div>
+            <div class="hero-info-sub" id="srv-hero-sub">正在连接服务器...</div>
+            <div class="hero-info-lines">
+                <div class="hero-info-line">CPU <span id="srv-hero-cpu">--</span> <span class="hero-dot">·</span> <span id="srv-hero-cpu-pct">--</span></div>
+                <div class="hero-info-line">在线 <span id="srv-meta-uptime">--</span></div>
+                <div class="hero-info-line">内存 <span id="srv-hero-mem">--</span> <span class="hero-dot">·</span> 磁盘 <span id="srv-hero-disk">--</span></div>
+                <div class="hero-info-line"><span id="srv-meta-svc">--</span></div>
+                <div class="hero-info-line">2.5GbE ↓ <span id="srv-hero-rx">--</span> ↑ <span id="srv-hero-tx">--</span> Mbps</div>
+                <div class="hero-info-line">负载 <span id="srv-meta-load">--</span> <span class="hero-dot">·</span> 累计 <span id="srv-meta-total">--</span></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="tools-grid">
+
+        <!-- 1. 路由器状态 -->
+        <div class="tool-card status-card">
+            <div class="tool-name">
+                <span class="section-icon icon-router" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm7.93 9h-3.09a15.3 15.3 0 0 0-1.15-5.02A8.03 8.03 0 0 1 19.93 11zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.07 13h3.09c.15 1.79.56 3.52 1.15 5.02A8.03 8.03 0 0 1 4.07 13zm3.09-2H4.07a8.03 8.03 0 0 1 4.24-5.02A15.3 15.3 0 0 0 7.16 11zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66c-.1-.66-.16-1.32-.16-2s.06-1.34.16-2h4.68c.1.66.16 1.32.16 2s-.06 1.34-.16 2zm1.35 4.02c.59-1.5 1-3.23 1.15-5.02h3.09a8.03 8.03 0 0 1-4.24 5.02z"/>
+                    </svg>
+                </span>
+                <span>路由器状态</span>
+            </div>
+            <div class="status-content" id="router-status">
+                <div class="status-row">
+                    <span class="status-label">CPU温度</span>
+                    <span class="status-value" id="router-temp">--</span>
+                </div>
+                <div class="status-row">
+                    <span class="status-label">网络状态</span>
+                    <span class="status-value" id="router-network">--</span>
+                </div>
+                <div class="status-row">
+                    <span class="status-label">运行时间</span>
+                    <span class="status-value" id="router-uptime">--</span>
+                </div>
+                <div class="status-row">
+                    <span class="status-label">在线用户</span>
+                    <span class="status-value" id="router-users">--</span>
+                </div>
+                <div class="status-row">
+                    <span class="status-label">数据采集时间</span>
+                    <span class="status-value" id="router-time">--</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. 米家生态 -->
+        <div class="tool-card status-card">
+            <div class="tool-name">
+                <span class="home-status-indicator state-idle" id="home-status-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12 3L2 11h3v9h5v-6h4v6h5v-9h3L12 3z"/>
+                    </svg>
+                </span>
+                <span>米家生态</span>
+            </div>
+            <div class="status-content" id="home-status">
+                <div class="status-row">
+                    <span class="status-label">室内外温度</span>
+                    <span class="status-value" id="home-temp" title="室内温度 / 室外温度">--</span>
+                </div>
+                <div class="status-row">
+                    <span class="status-label">家庭湿度</span>
+                    <span class="status-value" id="home-humidity">--</span>
+                </div>
+                <div class="status-row">
+                    <span class="status-label">PM2.5</span>
+                    <span class="status-value" id="home-pm25">--</span>
+                </div>
+                <div class="status-row">
+                    <span class="status-label">新风机</span>
+                    <span class="status-value" id="home-fresh-air">--</span>
+                </div>
+                <div class="status-row">
+                    <span class="status-label">数据采集时间</span>
+                    <span class="status-value" id="home-time">--</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. 生活数据 -->
+        <div class="tool-card status-card">
+            <div class="tool-name">
+                <span class="section-icon icon-eco" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M17 8C8 10 5.9 16.17 3.82 21.34l1.89.66.95-2.3c.48.17.98.3 1.34.3C19 20 22 3 22 3c-1 2-8 2.25-13 3.25S2 11.5 2 13.5s1.75 3.75 1.75 3.75C7 8 17 8 17 8z"/>
+                    </svg>
+                </span>
+                <span>生活数据</span>
+            </div>
+            <div class="status-content" id="eco-status">
+                <div class="status-row">
+                    <span class="status-label">电视频道数量</span>
+                    <span class="status-value" id="eco-iptv">--</span>
+                </div>
+                <div class="status-row">
+                    <span class="status-label">今日耗气</span>
+                    <span class="status-value" id="eco-heating">--</span>
+                </div>
+                <div class="status-row">
+                    <span class="status-label">摩托油耗</span>
+                    <span class="status-value" id="eco-moto" title="本田 NWG150 百公里平均油耗">--</span>
+                </div>
+                <div class="status-row">
+                    <span class="status-label">机柜温度</span>
+                    <span class="status-value" id="eco-cabinet">--</span>
+                </div>
+                <div class="status-row">
+                    <span class="status-label">数据采集时间</span>
+                    <span class="status-value" id="eco-time">--</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. 行情走势 -->
+        <div class="tool-card stock-card">
+            <div class="tool-name">
+                <span class="section-icon icon-stock" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M3 17.5V20h18v-2.5H3zm1.5-2.5L9 10.5l4 4 6.5-6.5L21 9.5l-8 8-4-4-3 3-1.5-1.5z"/>
+                    </svg>
+                </span>
+                <span>行情走势</span>
+            </div>
+            <div class="stock-list">
+                <div class="stock-row">
+                    <span class="s-name">小米集团</span>
+                    <span class="s-val" id="s-xiaomi">--</span>
+                </div>
+                <div class="stock-row">
+                    <span class="s-name">特斯拉</span>
+                    <span class="s-val" id="s-tesla">--</span>
+                </div>
+                <div class="stock-row">
+                    <span class="s-name">芝加哥黄金</span>
+                    <span class="s-val" id="s-gold">--</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. 加密行情 -->
+        <div class="tool-card crypto-card">
+            <div class="tool-name">
+                <span class="section-icon icon-crypto" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12 2L4.5 9.5 12 22l7.5-12.5L12 2zm0 3.1l4.6 4.4-4.6 7.7-4.6-7.7L12 5.1z"/>
+                    </svg>
+                </span>
+                <span>加密行情</span>
+            </div>
+            <div class="stock-list">
+                <div class="stock-row">
+                    <span class="s-name">BTC/USDT</span>
+                    <span class="s-val" id="s-btc">--</span>
+                </div>
+                <div class="stock-row">
+                    <span class="s-name">ETH/USDT</span>
+                    <span class="s-val" id="s-eth">--</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 6. 每日诗词 -->
+        <div class="tool-card poem-card">
+            <div class="tool-name">
+                <span class="section-icon icon-poem" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm2 4v2h8V7H8zm0 4v2h8v-2H8zm0 4v2h5v-2H8z"/>
+                    </svg>
+                </span>
+                <span>每日诗词</span>
+            </div>
+            <div class="tool-content" id="poem-content" style="text-align: center; padding: 10px 0;">
+                <span style="color: var(--text-sub);">加载中...</span>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<footer>
+    &copy; 2026 Jin's Workspace. Created with ❤️
+</footer>
+
+<script>
+    // 通用资产行更新函数
+    function updateAssetRow(elementId, price, prev, currency) {
+        const el = document.getElementById(elementId);
+        if (!el) return;
+        const diff = price - prev;
+        const pct = (diff / prev) * 100;
+        const isUp = diff >= 0;
+        const sign = isUp ? '+' : '';
+        const cssClass = isUp ? 'up' : 'down';
+        el.innerHTML = `<span class="price-val ${cssClass}">${price.toFixed(2)}</span><span class="change ${cssClass}">(${sign}${pct.toFixed(2)}%)</span>`;
+    }
+
+    // 股票/期货数据获取（统一走 qt.gtimg.cn，web.ifzq.gtimg.cn K线接口已失效返回501）
+    // 股票(hk/us)用 ~ 分隔: parts[3]=现价 parts[4]=昨收
+    // 期货(hf_)用 , 分隔: parts[0]=现价 parts[1]=涨跌额 parts[3]=昨收
+    async function fetchStockData(asset) {
+        try {
+            const res = await fetch(`https://qt.gtimg.cn/q=${asset.code}?_=${Date.now()}`);
+            const text = await res.text();
+            const match = text.match(/="([^"]+)"/);
+            if (match) {
+                const raw = match[1];
+                if (raw.includes('~')) {
+                    const parts = raw.split('~');
+                    const price = parseFloat(parts[3]);
+                    const prev = parseFloat(parts[4]);
+                    if (!Number.isNaN(price) && !Number.isNaN(prev) && price > 0) {
+                        updateAssetRow(asset.id, price, prev, asset.currency); return;
+                    }
+                } else if (raw.includes(',')) {
+                    const parts = raw.split(',');
+                    const price = parseFloat(parts[0]);
+                    const change = parseFloat(parts[1]);
+                    const prev = price - change;
+                    if (!Number.isNaN(price) && !Number.isNaN(change) && price > 0) {
+                        updateAssetRow(asset.id, price, prev, asset.currency); return;
+                    }
+                }
+            }
+            document.getElementById(asset.id).innerHTML = '<span class="neutral">加载失败</span>';
+        } catch (e) {
+            console.error(`fetchStockData ${asset.code}:`, e);
+            document.getElementById(asset.id).innerHTML = '<span class="neutral">加载失败</span>';
+        }
+    }
+
+    async function updateMarket() {
+        const assets = [
+            { id: 's-xiaomi', code: 'hk01810', name: '小米集团-W', currency: 'HKD', type: 'stock' },
+            { id: 's-tesla', code: 'usTSLA', name: '特斯拉', currency: 'USD', type: 'stock' },
+            { id: 's-gold', code: 'hf_GC', name: 'COMEX 黄金', currency: 'USD', type: 'forex' }
+        ];
+        await Promise.all(assets.map(asset => fetchStockData(asset)));
+    }
+    updateMarket();
+    setInterval(updateMarket, 60000);
+
+    // 加密货币数据获取
+    async function fetchCryptoData(crypto) {
+        try {
+            const res = await fetch(`https://www.okx.com/api/v5/market/ticker?instId=${crypto.instId}`);
+            const json = await res.json();
+            if (json.code === '0' && json.data.length > 0) {
+                const d = json.data[0];
+                const price = parseFloat(d.last);
+                const open = parseFloat(d.open24h);
+                if (price && open) { updateAssetRow(crypto.id, price, open, 'USDT'); }
+                else { document.getElementById(crypto.id).innerHTML = '<span class="neutral">加载失败</span>'; }
+            } else { document.getElementById(crypto.id).innerHTML = '<span class="neutral">加载失败</span>'; }
+        } catch (e) { document.getElementById(crypto.id).innerHTML = '<span class="neutral">加载失败</span>'; }
+    }
+
+    async function updateCrypto() {
+        const cryptos = [
+            { id: 's-btc', instId: 'BTC-USDT' },
+            { id: 's-eth', instId: 'ETH-USDT' }
+        ];
+        await Promise.all(cryptos.map(crypto => fetchCryptoData(crypto)));
+    }
+    updateCrypto();
+    setInterval(updateCrypto, 30000);
+
+    // 每日诗词
+    async function updatePoem() {
+        try {
+            const res = await fetch('https://v1.jinrishici.com/all.json');
+            const data = await res.json();
+            if (data.content) {
+                document.getElementById('poem-content').innerHTML = `
+                    <div class="poem-text">${data.content}</div>
+                    <div class="poem-meta">—— ${data.author}《${data.origin}》</div>
+                `;
+            } else { document.getElementById('poem-content').innerHTML = '<span class="neutral">诗词获取失败</span>'; }
+        } catch (e) { document.getElementById('poem-content').innerHTML = '<span class="neutral">诗词获取失败</span>'; }
+    }
+    updatePoem();
+    // ========== 统一仪表盘数据加载 (1 次请求代替 3 次) ==========
+    async function loadDashboard() {
+        try {
+            // 强制绕过缓存（解决 Service Worker / CDN 导致的同步问题）
+            const url = `https://www.000030.xyz/api/dashboard_proxy.php?_=${Date.now()}`;
+            const res = await fetch(url, { cache: 'no-store' });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const data = await res.json();
+
+            // --- 路由器状态 ---
+            if (data.status && data.status.router) {
+                const r = data.status.router;
+                document.getElementById('router-temp').textContent = r.cpu_temp || '--';
+                const temp = parseFloat(r.cpu_temp);
+                document.getElementById('router-temp').className = 'status-value ' +
+                    (temp > 70 ? 'offline' : temp > 50 ? 'warning' : 'online');
+                document.getElementById('router-network').textContent = r.network || '--';
+                document.getElementById('router-network').className = 'status-value ' +
+                    (r.network === '正常' ? 'online' : 'offline');
+                document.getElementById('router-uptime').textContent = r.uptime || '--';
+                document.getElementById('router-users').textContent =
+                    r.online_users !== undefined ? r.online_users + ' 台' : '--';
+                document.getElementById('router-time').textContent = data.status._last_update || '--';
+            }
+
+            // --- Homelab状态 ---
+            const srvPwr = document.getElementById('srv-pwr-overlay');
+            const srvLedRx = document.getElementById('srv-led-rx');
+            const srvLedTx = document.getElementById('srv-led-tx');
+            const setServerPower = (mode) => {
+                if (!srvPwr) return;
+                const cls = mode === 'ok' ? 'pwr-ok' : (mode === 'warn' ? 'pwr-warn' : 'pwr-off');
+                srvPwr.className = 'srv-pwr-overlay ' + cls;
+            };
+            const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+
+            if (data.status && data.status.server) {
+                const s = data.status.server;
+                const portal = data.status.portal || {};
+                const host = portal.host || {};
+                const net = portal.net || {};
+                const health = portal.health || {};
+
+                const st = parseFloat(s.cpu_temp);
+
+                // 顶部 Bitlab 服务器 PNG 覆盖层：小屏幕 CPU / MEM
+                const oledCpu = document.getElementById('srv-oled-cpu');
+                const oledMem = document.getElementById('srv-oled-mem');
+                if (oledCpu) oledCpu.textContent = 'CPU ' + (s.cpu_temp || '--');
+                if (oledMem) oledMem.textContent = 'MEM ' + (s.memory || '--');
+
+                // 顶部服务器右侧简洁状态文字
+                const subParts = [];
+                if (host.cpu_model) subParts.push(host.cpu_model);
+                subParts.push('Ubuntu 24.04.4 LTS');
+                if (host.kernel) subParts.push(host.kernel);
+                setTxt('srv-hero-sub', subParts.join(' · '));
+                setTxt('srv-hero-cpu', s.cpu_temp || '--');
+                setTxt('srv-hero-cpu-pct', host.cpu_pct !== undefined ? host.cpu_pct + '%' : '--');
+                setTxt('srv-hero-mem', s.memory || '--');
+                setTxt('srv-hero-disk', s.disk_free || '--');
+
+                // 顶部网口 RX/TX 状态灯 + 2.5GbE 速率
+                const rxVal = Number(net.rx_mbps);
+                const txVal = Number(net.tx_mbps);
+                const hasRx = !Number.isNaN(rxVal) && rxVal > 0;
+                const hasTx = !Number.isNaN(txVal) && txVal > 0;
+                if (srvLedRx) { srvLedRx.classList.toggle('active', hasRx); }
+                if (srvLedTx) { srvLedTx.classList.toggle('active', hasTx); }
+                setTxt('srv-hero-rx', !Number.isNaN(rxVal) ? rxVal.toFixed(2) : '--');
+                setTxt('srv-hero-tx', !Number.isNaN(txVal) ? txVal.toFixed(2) : '--');
+
+                // 顶部扩展信息（与左侧同一字号与风格）
+                setTxt('srv-meta-uptime', host.uptime || '--');
+                const svcParts = [];
+                if (health.active_services !== undefined) svcParts.push(health.active_services + ' 服务');
+                if (health.docker_active !== undefined) svcParts.push(health.docker_active + ' Docker');
+                if (health.health_pct !== undefined) svcParts.push(health.health_pct + '%');
+                setTxt('srv-meta-svc', svcParts.length ? svcParts.join(' · ') : '--');
+                setTxt('srv-meta-load', host.load || '--');
+                const totalGb = Number(net.total_gb);
+                setTxt('srv-meta-total', !Number.isNaN(totalGb) ? `${totalGb.toFixed(1)} GB` : '--');
+
+                const hasWarn = (s.hermes_status && s.hermes_status !== '活跃') ||
+                    (health.health_pct !== undefined && Number(health.health_pct) < 95) ||
+                    (!Number.isNaN(st) && st > 70);
+                setServerPower(hasWarn ? 'warn' : 'ok');
+            } else {
+                setServerPower('off');
+                if (srvLedRx) srvLedRx.classList.remove('active');
+                if (srvLedTx) srvLedTx.classList.remove('active');
+            }
+
+            // --- 生活数据 ---
+            if (data.status) {
+                const portalEco = (data.status.portal && data.status.portal.eco) ? data.status.portal.eco : {};
+
+                const iptvCount = portalEco.iptv_channels;
+                setTxt('eco-iptv', (iptvCount !== undefined && iptvCount !== null && !Number.isNaN(Number(iptvCount)))
+                    ? `${Number(iptvCount)} 个`
+                    : '--');
+
+                const gasM3 = portalEco.heating_today_m3;
+                setTxt('eco-heating', (gasM3 !== undefined && gasM3 !== null && !Number.isNaN(Number(gasM3)))
+                    ? `${Number(gasM3).toFixed(2)} m³`
+                    : '--');
+
+                const avgL100 = portalEco.moto && portalEco.moto.avg_l100;
+                setTxt('eco-moto', (avgL100 !== undefined && avgL100 !== null && !Number.isNaN(Number(avgL100)))
+                    ? `${Number(avgL100).toFixed(2)} L/100km`
+                    : '--');
+
+                setTxt('eco-time', data.status._last_update || data.status.timestamp || (data.home && data.home._last_update) || '--');
+            }
+
+            // --- 家庭状态 ---
+            const homeIcon = document.getElementById('home-status-icon');
+            if (data.home) {
+                if (homeIcon) {
+                    const rawSt = data.home.st;
+                    const code = (rawSt !== undefined && rawSt !== null && String(rawSt).trim() !== '')
+                        ? Number(rawSt)
+                        : NaN;
+                    if (code === 0) {
+                        homeIcon.className = 'home-status-indicator state-ok';
+                    } else if (code === 1) {
+                        homeIcon.className = 'home-status-indicator state-warn';
+                    } else {
+                        homeIcon.className = 'home-status-indicator state-err';
+                    }
+                }
+                const humidity = (data.status && data.status.eco && data.status.eco.indoor_humidity !== undefined && data.status.eco.indoor_humidity !== null)
+                    ? data.status.eco.indoor_humidity
+                    : (data.status && data.status.portal && data.status.portal.eco && data.status.portal.eco.indoor_humidity !== undefined && data.status.portal.eco.indoor_humidity !== null)
+                        ? data.status.portal.eco.indoor_humidity
+                        : data.home.indoor_humidity;
+                const humidityEl = document.getElementById('home-humidity');
+                if (humidityEl) {
+                    if (humidity !== undefined && humidity !== null && String(humidity).trim() !== '') {
+                        const hStr = String(humidity).trim();
+                        humidityEl.textContent = hStr.includes('%')
+                            ? hStr
+                            : (!Number.isNaN(Number(hStr)) ? Math.round(Number(hStr)) + '%' : hStr);
+                    } else {
+                        humidityEl.textContent = '--';
+                    }
+                }
+                const fmtTemp = (v) => {
+                    if (v === undefined || v === null || String(v).trim() === '' || String(v).includes('unavailable')) return '--';
+                    const s = String(v).trim();
+                    return s.includes('°C') ? s : s + '°C';
+                };
+                const inTempStr = fmtTemp(data.home.indoor_temp);
+                const outTempStr = fmtTemp(data.home.outdoor_temp);
+                setTxt('home-temp', (inTempStr === '--' && outTempStr === '--') ? '--' : `${inTempStr} / ${outTempStr}`);
+                // PM2.5
+                const pm25Val = data.home.pm25;
+                document.getElementById('home-pm25').textContent = (pm25Val && pm25Val !== 'unavailable') ? pm25Val + ' μg/m³' : '--';
+                // 新风机
+                const faState = data.home.fresh_air_state;
+                const faPct = data.home.fresh_air_pct;
+                const faLevel = data.home.fresh_air_level;
+                const faEl = document.getElementById('home-fresh-air');
+                if (faState && faState !== 'unavailable') {
+                    const on = faState === 'on';
+                    const levelText = faLevel == 1 ? '低' : faLevel == 2 ? '中' : faLevel == 3 ? '高' : faPct + '%';
+                    faEl.textContent = on ? `开 · ${levelText}` : '关';
+                    faEl.className = 'status-value ' + (on ? 'online' : '');
+                } else {
+                    faEl.textContent = '--';
+                }
+                // 机柜温度（生活数据）
+                const cabTemp = data.home.cabinet_temp;
+                const ecoCabEl = document.getElementById('eco-cabinet');
+                if (ecoCabEl) {
+                    ecoCabEl.textContent = (cabTemp && !String(cabTemp).includes('unavailable')) ? cabTemp : '--';
+                    const cabinetTemp = parseFloat(cabTemp);
+                    ecoCabEl.className = 'status-value' +
+                        (Number.isNaN(cabinetTemp) ? '' : ' ' + (cabinetTemp > 35 ? 'offline' : cabinetTemp > 30 ? 'warning' : 'online'));
+                }
+                document.getElementById('home-time').textContent = data.home._last_update || '--';
+            } else if (homeIcon) {
+                homeIcon.className = 'home-status-indicator state-err';
+            }
+
+            // --- 备份状态 ---
+            updateBackupDisplay(data.backup);
+
+        } catch (e) {
+            console.error('Dashboard load failed:', e);
+            const srvPwr = document.getElementById('srv-pwr-overlay');
+            const srvLedRx = document.getElementById('srv-led-rx');
+            const srvLedTx = document.getElementById('srv-led-tx');
+            if (srvPwr) srvPwr.className = 'srv-pwr-overlay pwr-off';
+            if (srvLedRx) srvLedRx.classList.remove('active');
+            if (srvLedTx) srvLedTx.classList.remove('active');
+            const homeIcon = document.getElementById('home-status-icon');
+            if (homeIcon) homeIcon.className = 'home-status-indicator state-err';
+            const timeEls = document.querySelectorAll('[id$="-time"]');
+            let msg = '同步失败';
+            if (e.name === 'TypeError') {
+                if (e.message.includes('Failed to fetch') || e.message.includes('NetworkError')) {
+                    msg = 'CORS / 网络错误';
+                }
+            } else if (e.message && e.message.includes('HTTP')) {
+                msg = e.message;
+            }
+            timeEls.forEach(el => { if (el) el.textContent = msg; });
+        }
+    }
+
+    function updateBackupDisplay(backup) {
+        // 在页面 footer 区域显示备份状态
+        var footer = document.querySelector('footer');
+        if (!footer) return;
+        // 移除旧备份行
+        var old = document.getElementById('backup-line');
+        if (old) old.remove();
+        // 插入新行
+        var line = document.createElement('div');
+        line.id = 'backup-line';
+        line.style.cssText = 'margin-top:8px; font-size:12px; color:var(--text-sub);';
+        if (backup && backup.status === 'success') {
+            line.textContent = '💾 最新备份: ' + backup.date + ' | 大小: ' + (backup.size || '--');
+        } else if (backup && backup.message) {
+            line.textContent = '💾 ' + backup.message;
+        }
+        footer.appendChild(line);
+        // 头部卡片状态行与 footer 同源（此前写死 2026-05-16 导致过期不一致）
+        var headLine = document.getElementById('backup-status-line');
+        if (headLine) {
+            if (backup && backup.status === 'success') {
+                headLine.textContent = '💾 最新备份: ' + backup.date + ' (已同步至 NAS)';
+            } else if (backup && backup.message) {
+                headLine.textContent = '💾 ' + backup.message;
+            }
+        }
+    }
+
+    // 初始化加载
+    loadDashboard();
+    setInterval(loadDashboard, 300000); // 每 5 分钟刷新
+
+    // 暗黑模式切换
+    const toggleBtn = document.getElementById('theme-toggle');
+    const htmlRoot = document.documentElement;
+    function updateIcon(isDark) { toggleBtn.textContent = isDark ? '☀️' : '🌙'; }
+    const saved = localStorage.getItem('tools_theme');
+    if (saved === 'dark') { htmlRoot.classList.add('dark'); }
+    else if (saved === 'light') { htmlRoot.classList.remove('dark'); }
+    else if (window.matchMedia('(prefers-color-scheme: dark)').matches) { htmlRoot.classList.add('dark'); }
+    updateIcon(htmlRoot.classList.contains('dark'));
+    toggleBtn.addEventListener('click', () => {
+        htmlRoot.classList.toggle('dark');
+        const isDark = htmlRoot.classList.contains('dark');
+        localStorage.setItem('tools_theme', isDark ? 'dark' : 'light');
+        updateIcon(isDark);
+    });
+
+    // Service Worker (PWA)
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/sw.js').catch(err => console.log('SW registration failed:', err));
+    }
+</script>
+</body>
+</html>
